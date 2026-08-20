@@ -1,0 +1,17 @@
+{
+  "name": "Kotoba \u2014 Hafalan Bab 1-50",
+  "short_name": "Kotoba",
+  "description": "Flashcard hafalan kotoba bahasa Jepang, Bab 1 sampai 50, dengan tracking progress per bab.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EFE9DA",
+  "theme_color": "#EFE9DA",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

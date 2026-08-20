@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#EFE9DA" />
+<title>Kotoba — Hafalan Bab 1-50</title>
+<meta name="description" content="Flashcard hafalan kotoba bahasa Jepang, Bab 1 sampai 50." />
+
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Kotoba" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ============ HEADER ============ -->
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-seal" aria-hidden="true">言</span>
+      <span class="brand-name">Kotoba</span>
+    </div>
+    <button id="btn-refresh" class="icon-btn" title="Refresh data dari Sheet" aria-label="Refresh data">
+      <svg viewBox="0 0 24 24" width="20" height="20"><path d="M17.65 6.35A8 8 0 1 0 19.5 13h-2.1a6 6 0 1 1-1.4-6.4L13 9h7V2l-2.35 2.35z" fill="currentColor"/></svg>
+    </button>
+    <span id="pending-badge" class="pending-badge hidden" title="Ada perubahan yang belum tersimpan ke Sheet"></span>
+  </header>
+
+  <!-- ============ LOADING (first load) ============ -->
+  <section id="view-loading" class="view">
+    <div class="loading-stamp">
+      <div class="stamp-ring"></div>
+      <p class="loading-text">Menyiapkan data kotoba…</p>
+    </div>
+  </section>
+
+  <!-- ============ ERROR ============ -->
+  <section id="view-error" class="view hidden">
+    <div class="error-box">
+      <p class="error-title">Gagal memuat data</p>
+      <p id="error-message" class="error-message"></p>
+      <button id="btn-retry" class="btn btn-primary">Coba Lagi</button>
+    </div>
+  </section>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section id="view-dashboard" class="view hidden">
+
+    <div class="overall-card genkou-cell">
+      <div class="overall-percent-wrap">
+        <span id="overall-percent" class="overall-percent">0%</span>
+        <span class="overall-label">Hafalan Keseluruhan</span>
+      </div>
+      <div class="ink-bar">
+        <div id="overall-bar-fill" class="ink-bar-fill"></div>
+      </div>
+      <p id="overall-count" class="overall-count muted"></p>
+    </div>
+
+    <button id="btn-review-bucket" class="btn btn-outline bucket-btn">
+      <span>頻 Review yang Belum Dihafal</span>
+      <span id="bucket-count" class="bucket-count">0</span>
+    </button>
+
+    <h2 class="section-title">Daftar Bab</h2>
+    <ul id="bab-list" class="bab-list"></ul>
+
+    <button id="btn-lanjut" class="fab-stamp" title="Lanjut Review">
+      <span class="fab-stamp-inner">
+        <span class="fab-label-top">続</span>
+        <span class="fab-label-bottom">Lanjut</span>
+      </span>
+    </button>
+
+    <p id="last-sync" class="last-sync muted"></p>
+  </section>
+
+  <!-- ============ REVIEW SESSION ============ -->
+  <section id="view-review" class="view hidden">
+    <div class="review-topbar">
+      <button id="btn-review-exit" class="icon-btn" aria-label="Keluar dari sesi">
+        <svg viewBox="0 0 24 24" width="20" height="20"><path d="M18.3 5.71 12 12.01l-6.3-6.3-1.41 1.41 6.3 6.3-6.3 6.29 1.41 1.41 6.3-6.29 6.3 6.29 1.41-1.41-6.3-6.29 6.3-6.3z" fill="currentColor"/></svg>
+      </button>
+      <span id="review-title" class="review-title"></span>
+      <span id="review-progress" class="review-progress"></span>
+    </div>
+
+    <div class="card-stage">
+      <div id="flashcard" class="genkou-card">
+        <div class="genkou-cross" aria-hidden="true"></div>
+        <p id="card-kotoba" class="card-kotoba"></p>
+        <p id="card-arti" class="card-arti hidden"></p>
+      </div>
+    </div>
+
+    <div id="reveal-zone" class="reveal-zone">
+      <button id="btn-reveal" class="btn btn-primary btn-wide">Buka Jawaban</button>
+    </div>
+
+    <div id="rating-zone" class="rating-zone hidden">
+      <p class="rating-prompt">Seberapa hafal kata ini?</p>
+      <div class="stamp-row stamp-row-3">
+        <button class="stamp-btn" data-level="Belajar" style="--stamp-color:#2C4A6E">
+          <span class="stamp-mark">学</span><span class="stamp-text">Belajar</span>
+        </button>
+        <button class="stamp-btn" data-level="Hafal" style="--stamp-color:#5C7A5E">
+          <span class="stamp-mark">憶</span><span class="stamp-text">Hafal</span>
+        </button>
+        <button class="stamp-btn" data-level="Mahir" style="--stamp-color:#B23A2F">
+          <span class="stamp-mark">精</span><span class="stamp-text">Mahir</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SESSION SUMMARY ============ -->
+  <section id="view-summary" class="view hidden">
+    <div class="summary-box genkou-cell">
+      <span class="summary-seal">完</span>
+      <h2 class="summary-title">Sesi Selesai</h2>
+      <div id="summary-breakdown" class="summary-breakdown"></div>
+      <button id="btn-summary-back" class="btn btn-primary btn-wide">Kembali ke Dashboard</button>
+    </div>
+  </section>
+
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
