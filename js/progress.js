@@ -51,6 +51,46 @@ export function unmemorizedRows(rows, bab = null) {
   return scoped.filter((r) => UNMEMORIZED_LEVELS.includes(r.Level));
 }
 
+/** Kotoba dengan level Hafal/Mahir — buat mode Quiz Maintenance. */
+export function masteredRows(rows, bab = null) {
+  const scoped = bab ? rowsForBab(rows, bab) : rows;
+  return scoped.filter((r) => MEMORIZED_LEVELS.includes(r.Level));
+}
+
+/**
+ * Buat 4 opsi pilihan ganda untuk quiz: 1 jawaban benar (Arti dari `item`)
+ * + 3 distractor. Distractor diprioritaskan dari bab yang sama (biar makin
+ * masuk akal / menantang); kalau kurang, dilengkapi random dari seluruh data.
+ * Return array of {text, correct} yang sudah di-shuffle urutannya.
+ */
+export function buildQuizOptions(item, allRows) {
+  const correctArti = item.Arti;
+
+  const sameBabPool = allRows.filter(
+    (r) => r.Bab === item.Bab && r.ID !== item.ID && r.Arti !== correctArti
+  );
+  const otherPool = allRows.filter(
+    (r) => r.Bab !== item.Bab && r.ID !== item.ID && r.Arti !== correctArti
+  );
+
+  const distractorArti = new Set();
+  for (const r of shuffle(sameBabPool)) {
+    if (distractorArti.size >= 3) break;
+    distractorArti.add(r.Arti);
+  }
+  for (const r of shuffle(otherPool)) {
+    if (distractorArti.size >= 3) break;
+    distractorArti.add(r.Arti);
+  }
+
+  const options = [
+    { text: correctArti, correct: true },
+    ...Array.from(distractorArti).map((text) => ({ text, correct: false })),
+  ];
+
+  return shuffle(options);
+}
+
 /** Bab pertama (urut 1->50) yang belum 100% — buat CTA "Lanjut Review". */
 export function nextIncompleteBab(rows) {
   const babs = sortedBabList(rows);

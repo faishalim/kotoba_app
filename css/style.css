@@ -268,6 +268,12 @@ button { font-family: inherit; }
   font-size: 13px;
 }
 
+.quiz-btn { margin-top: 8px; }
+
+.quiz-count-badge {
+  background: var(--moss);
+}
+
 /* ============================================================
    BAB LIST
    ============================================================ */
@@ -455,6 +461,46 @@ button { font-family: inherit; }
 
 .reveal-zone, .rating-zone {
   padding: 0 4px;
+}
+
+/* ============================================================
+   QUIZ MODE — pilihan ganda
+   ============================================================ */
+.quiz-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 4px 20px;
+}
+
+.quiz-option-btn {
+  background: var(--card-bg);
+  border: 1.5px solid var(--paper-line);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 14px 10px;
+  font-size: 14px;
+  font-family: var(--font-body);
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.quiz-option-btn:hover:not(:disabled) { border-color: var(--ink); }
+.quiz-option-btn:active:not(:disabled) { transform: scale(0.97); }
+
+.quiz-option-btn:disabled { cursor: default; }
+
+.quiz-option-btn.correct {
+  background: var(--moss);
+  border-color: var(--moss);
+  color: var(--paper);
+}
+
+.quiz-option-btn.incorrect {
+  background: var(--hanko);
+  border-color: var(--hanko);
+  color: var(--paper);
 }
 
 .rating-prompt {

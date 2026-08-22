@@ -90,6 +90,9 @@ function renderDashboard() {
   const bucket = progress.unmemorizedRows(allRows);
   el("bucket-count").textContent = bucket.length;
 
+  const mastered = progress.masteredRows(allRows);
+  el("quiz-count").textContent = mastered.length;
+
   const babList = el("bab-list");
   babList.innerHTML = "";
   progress.sortedBabList(allRows).forEach((bab) => {
@@ -120,6 +123,10 @@ el("btn-review-bucket").addEventListener("click", () => {
   startSession(null, true);
 });
 
+el("btn-quiz").addEventListener("click", () => {
+  startQuizSession();
+});
+
 function formatTime(date) {
   return date.toLocaleString("id-ID", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "short" });
 }
@@ -145,10 +152,28 @@ function startSession(babLabel, bucketMode = false) {
   if (rows.length === 0) return;
 
   session = {
+    mode: "flashcard",
     title: bucketMode ? "Review Belum Dihafal" : babLabel,
     queue: progress.shuffle(rows),
     index: 0,
-    results: { Baru: 0, Belajar: 0, Hafal: 0, Mahir: 0 },
+    results: { Belajar: 0, Hafal: 0, Mahir: 0 },
+  };
+
+  el("review-title").textContent = session.title;
+  showView("review");
+  renderCurrentCard();
+}
+
+function startQuizSession() {
+  const rows = progress.masteredRows(allRows);
+  if (rows.length === 0) return;
+
+  session = {
+    mode: "quiz",
+    title: "Quiz Maintenance",
+    queue: progress.shuffle(rows),
+    index: 0,
+    results: { Belajar: 0, Hafal: 0, Mahir: 0 },
   };
 
   el("review-title").textContent = session.title;
@@ -160,11 +185,58 @@ function renderCurrentCard() {
   const item = session.queue[session.index];
   el("review-progress").textContent = `${session.index + 1} / ${session.queue.length}`;
   el("card-kotoba").textContent = item.Kotoba;
-  el("card-arti").textContent = item.Arti;
-  el("card-arti").classList.add("hidden");
-  el("reveal-zone").classList.remove("hidden");
-  el("rating-zone").classList.add("hidden");
   document.querySelectorAll(".stamp-btn").forEach((b) => b.classList.remove("stamped"));
+
+  if (session.mode === "quiz") {
+    el("card-arti").classList.add("hidden");
+    el("reveal-zone").classList.add("hidden");
+    el("rating-zone").classList.add("hidden");
+    renderQuizOptions(item);
+    el("quiz-options").classList.remove("hidden");
+  } else {
+    el("quiz-options").classList.add("hidden");
+    el("card-arti").textContent = item.Arti;
+    el("card-arti").classList.add("hidden");
+    el("reveal-zone").classList.remove("hidden");
+    el("rating-zone").classList.add("hidden");
+  }
+}
+
+function renderQuizOptions(item) {
+  const options = progress.buildQuizOptions(item, allRows);
+  const container = el("quiz-options");
+  container.innerHTML = "";
+  container.dataset.answered = "false";
+
+  options.forEach((opt) => {
+    const btn = document.createElement("button");
+    btn.className = "quiz-option-btn";
+    btn.textContent = opt.text;
+    btn.dataset.correct = opt.correct ? "true" : "false";
+    btn.addEventListener("click", () => handleQuizAnswer(btn, opt.correct));
+    container.appendChild(btn);
+  });
+}
+
+function handleQuizAnswer(chosenBtn, isCorrect) {
+  const container = el("quiz-options");
+  if (container.dataset.answered === "true") return; // cegah double-tap
+  container.dataset.answered = "true";
+
+  container.querySelectorAll(".quiz-option-btn").forEach((btn) => {
+    btn.disabled = true;
+    if (btn.dataset.correct === "true") btn.classList.add("correct");
+  });
+  if (!isCorrect) chosenBtn.classList.add("incorrect");
+
+  // Lanjut ke rating stamp yang sama kayak flashcard — user tetap yang
+  // mutusin level akhirnya (quiz cuma ngasih feedback benar/salah).
+  const item = session.queue[session.index];
+  setTimeout(() => {
+    el("card-arti").textContent = item.Arti;
+    el("card-arti").classList.remove("hidden");
+    el("rating-zone").classList.remove("hidden");
+  }, 500);
 }
 
 el("btn-reveal").addEventListener("click", () => {
