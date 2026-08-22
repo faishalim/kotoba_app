@@ -57,35 +57,59 @@ export function masteredRows(rows, bab = null) {
   return scoped.filter((r) => MEMORIZED_LEVELS.includes(r.Level));
 }
 
+const QUIZ_SESSION_SIZE = 15;
+
 /**
- * Buat 4 opsi pilihan ganda untuk quiz: 1 jawaban benar (Arti dari `item`)
- * + 3 distractor. Distractor diprioritaskan dari bab yang sama (biar makin
- * masuk akal / menantang); kalau kurang, dilengkapi random dari seluruh data.
+ * Ambil sampel acak (maks `size`) dari kandidat quiz, biar tiap sesi
+ * pendek & fokus — bukan ngetes ulang semua kotoba yang udah dihafal
+ * sekaligus. Kalau kandidat lebih sedikit dari `size`, dipakai semua.
+ */
+export function sampleForQuiz(rows, size = QUIZ_SESSION_SIZE) {
+  return shuffle(rows).slice(0, size);
+}
+
+const QUIZ_FIELDS = ["Arti", "Kotoba"];
+
+/**
+ * Pilih acak field yang diuji di quiz kali ini:
+ * - "Arti"   -> kartu nampilin Kotoba, user nebak Arti-nya (arah normal)
+ * - "Kotoba" -> kartu nampilin Arti, user nebak Kotoba-nya (arah kebalik,
+ *   melatih recall aktif kata itu sendiri, bukan cuma ngenalin arti)
+ */
+export function pickQuizField() {
+  return QUIZ_FIELDS[Math.floor(Math.random() * QUIZ_FIELDS.length)];
+}
+
+/**
+ * Buat 4 opsi pilihan ganda untuk quiz: 1 jawaban benar (nilai `field`
+ * dari `item`, yaitu "Arti" atau "Kotoba") + 3 distractor. Distractor
+ * diprioritaskan dari bab yang sama (biar makin masuk akal / menantang);
+ * kalau kurang, dilengkapi random dari seluruh data.
  * Return array of {text, correct} yang sudah di-shuffle urutannya.
  */
-export function buildQuizOptions(item, allRows) {
-  const correctArti = item.Arti;
+export function buildQuizOptions(item, allRows, field = "Arti") {
+  const correctValue = item[field];
 
   const sameBabPool = allRows.filter(
-    (r) => r.Bab === item.Bab && r.ID !== item.ID && r.Arti !== correctArti
+    (r) => r.Bab === item.Bab && r.ID !== item.ID && r[field] !== correctValue
   );
   const otherPool = allRows.filter(
-    (r) => r.Bab !== item.Bab && r.ID !== item.ID && r.Arti !== correctArti
+    (r) => r.Bab !== item.Bab && r.ID !== item.ID && r[field] !== correctValue
   );
 
-  const distractorArti = new Set();
+  const distractorValues = new Set();
   for (const r of shuffle(sameBabPool)) {
-    if (distractorArti.size >= 3) break;
-    distractorArti.add(r.Arti);
+    if (distractorValues.size >= 3) break;
+    distractorValues.add(r[field]);
   }
   for (const r of shuffle(otherPool)) {
-    if (distractorArti.size >= 3) break;
-    distractorArti.add(r.Arti);
+    if (distractorValues.size >= 3) break;
+    distractorValues.add(r[field]);
   }
 
   const options = [
-    { text: correctArti, correct: true },
-    ...Array.from(distractorArti).map((text) => ({ text, correct: false })),
+    { text: correctValue, correct: true },
+    ...Array.from(distractorValues).map((text) => ({ text, correct: false })),
   ];
 
   return shuffle(options);

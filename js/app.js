@@ -92,6 +92,11 @@ function renderDashboard() {
 
   const mastered = progress.masteredRows(allRows);
   el("quiz-count").textContent = mastered.length;
+  const btnQuiz = el("btn-quiz");
+  btnQuiz.disabled = mastered.length === 0;
+  btnQuiz.classList.toggle("btn-disabled", mastered.length === 0);
+  btnQuiz.title =
+    mastered.length === 0 ? "Belum ada kotoba Hafal/Mahir buat di-quiz" : "";
 
   const babList = el("bab-list");
   babList.innerHTML = "";
@@ -165,15 +170,25 @@ function startSession(babLabel, bucketMode = false) {
 }
 
 function startQuizSession() {
-  const rows = progress.masteredRows(allRows);
-  if (rows.length === 0) return;
+  const pool = progress.masteredRows(allRows);
+  if (pool.length === 0) return;
+
+  // Sesi pendek & acak (maks 15 kotoba), bukan ngetes ulang SEMUA yang
+  // udah dihafal sekaligus — biar tetap fokus dan gak bikin capek.
+  // Tiap kartu juga dapet tipe soal acak: arah normal (nebak Arti) atau
+  // arah kebalik (dikasih Arti, nebak Kotoba-nya — recall aktif).
+  const queue = progress.sampleForQuiz(pool).map((row) => ({
+    ...row,
+    quizField: progress.pickQuizField(),
+  }));
 
   session = {
     mode: "quiz",
     title: "Quiz Maintenance",
-    queue: progress.shuffle(rows),
+    queue,
     index: 0,
     results: { Belajar: 0, Hafal: 0, Mahir: 0 },
+    quizStats: { correct: 0, total: 0 },
   };
 
   el("review-title").textContent = session.title;
@@ -181,19 +196,33 @@ function startQuizSession() {
   renderCurrentCard();
 }
 
+const QUIZ_FIELD_LABEL = { Arti: "Arti", Kotoba: "Kotoba" };
+
 function renderCurrentCard() {
   const item = session.queue[session.index];
   el("review-progress").textContent = `${session.index + 1} / ${session.queue.length}`;
-  el("card-kotoba").textContent = item.Kotoba;
-  document.querySelectorAll(".stamp-btn").forEach((b) => b.classList.remove("stamped"));
+  document.querySelectorAll(".stamp-btn").forEach((b) => {
+    b.classList.remove("stamped", "suggested");
+  });
 
   if (session.mode === "quiz") {
+    // Field yang DITANYAKAN vs field yang DITAMPILKAN di kartu itu kebalikan.
+    const sourceField = item.quizField === "Arti" ? "Kotoba" : "Arti";
+    const cardEl = el("card-kotoba");
+    cardEl.textContent = item[sourceField];
+    cardEl.classList.toggle("reverse-prompt", sourceField === "Arti");
+
     el("card-arti").classList.add("hidden");
     el("reveal-zone").classList.add("hidden");
     el("rating-zone").classList.add("hidden");
+    el("quiz-prompt").textContent = `${QUIZ_FIELD_LABEL[item.quizField]} yang benar?`;
+    el("quiz-prompt").classList.remove("hidden");
     renderQuizOptions(item);
     el("quiz-options").classList.remove("hidden");
   } else {
+    el("card-kotoba").textContent = item.Kotoba;
+    el("card-kotoba").classList.remove("reverse-prompt");
+    el("quiz-prompt").classList.add("hidden");
     el("quiz-options").classList.add("hidden");
     el("card-arti").textContent = item.Arti;
     el("card-arti").classList.add("hidden");
@@ -203,7 +232,7 @@ function renderCurrentCard() {
 }
 
 function renderQuizOptions(item) {
-  const options = progress.buildQuizOptions(item, allRows);
+  const options = progress.buildQuizOptions(item, allRows, item.quizField);
   const container = el("quiz-options");
   container.innerHTML = "";
   container.dataset.answered = "false";
@@ -229,13 +258,27 @@ function handleQuizAnswer(chosenBtn, isCorrect) {
   });
   if (!isCorrect) chosenBtn.classList.add("incorrect");
 
-  // Lanjut ke rating stamp yang sama kayak flashcard — user tetap yang
-  // mutusin level akhirnya (quiz cuma ngasih feedback benar/salah).
   const item = session.queue[session.index];
+  session.quizStats.total += 1;
+  if (isCorrect) session.quizStats.correct += 1;
+
+  // Lanjut ke rating stamp yang sama kayak flashcard — user tetap yang
+  // mutusin level akhirnya. Bedanya: sekarang ada saran otomatis dari
+  // hasil jawaban — salah -> disaranin turun ke Belajar, benar -> disaranin
+  // pertahanin level saat ini. User tetap yang nge-tap sendiri.
+  // Tampilan kartu juga dinormalisasi balik ke Kotoba+Arti biar jelas,
+  // apapun arah soal yang barusan ditanyakan.
   setTimeout(() => {
+    el("card-kotoba").textContent = item.Kotoba;
+    el("card-kotoba").classList.remove("reverse-prompt");
     el("card-arti").textContent = item.Arti;
     el("card-arti").classList.remove("hidden");
     el("rating-zone").classList.remove("hidden");
+
+    const suggestedLevel = isCorrect ? item.Level : "Belajar";
+    document.querySelectorAll(".stamp-btn").forEach((btn) => {
+      btn.classList.toggle("suggested", btn.dataset.level === suggestedLevel);
+    });
   }, 500);
 }
 
@@ -277,6 +320,24 @@ el("btn-review-exit").addEventListener("click", () => {
 
 function finishSession() {
   const r = session.results;
+  const isQuiz = session.mode === "quiz";
+
+  el("summary-title").textContent = isQuiz ? "Quiz Selesai" : "Sesi Selesai";
+
+  const banner = el("quiz-score-banner");
+  if (isQuiz) {
+    const { correct, total } = session.quizStats;
+    const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+    banner.innerHTML = `
+      <span class="quiz-score-value">${correct}/${total}</span>
+      <span class="quiz-score-label">jawaban benar (${pct}%)</span>
+    `;
+    banner.classList.remove("hidden");
+  } else {
+    banner.classList.add("hidden");
+    banner.innerHTML = "";
+  }
+
   el("summary-breakdown").innerHTML = `
     <div class="summary-chip"><span class="summary-chip-count" style="color:#2C4A6E">${r.Belajar}</span><span class="summary-chip-label">Belajar</span></div>
     <div class="summary-chip"><span class="summary-chip-count" style="color:#5C7A5E">${r.Hafal}</span><span class="summary-chip-label">Hafal</span></div>
